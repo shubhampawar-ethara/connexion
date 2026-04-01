@@ -1,7 +1,6 @@
 """
 This module defines Python interfaces for OpenAPI specifications.
 """
-
 import abc
 import copy
 import json
@@ -11,72 +10,35 @@ import pkgutil
 import typing as t
 from collections.abc import Mapping
 from urllib.parse import urlsplit
-
 import jinja2
 import jsonschema
 import yaml
 from jsonschema import Draft4Validator
 from jsonschema.validators import extend as extend_validator
-
 from .exceptions import InvalidSpecification
 from .json_schema import NullableTypeValidator, URLHandler, resolve_refs
 from .operations import AbstractOperation, OpenAPIOperation, Swagger2Operation
 from .utils import deep_get
-
-validate_properties = Draft4Validator.VALIDATORS["properties"]
-
+validate_properties = Draft4Validator.VALIDATORS['properties']
 
 def create_spec_validator(spec: dict) -> Draft4Validator:
     """Create a Validator to validate an OpenAPI spec against the OpenAPI schema.
 
     :param spec: specification to validate
     """
-    # Create an instance validator, which validates defaults against the spec itself instead of
-    # against the OpenAPI schema.
-    InstanceValidator = extend_validator(
-        Draft4Validator, {"type": NullableTypeValidator}
-    )
-    instance_validator = InstanceValidator(spec)
-
-    def validate_defaults(validator, properties, instance, schema):
-        """Validation function to validate the `properties` subschema, enforcing each default
-        value validates against the schema in which it resides.
-        """
-        valid = True
-        for error in validate_properties(validator, properties, instance, schema):
-            valid = False
-            yield error
-
-        # Validate default only when the subschema has validated successfully
-        if not valid:
-            return
-        if isinstance(instance, dict) and "default" in instance:
-            for error in instance_validator.evolve(schema=instance).iter_errors(
-                instance["default"]
-            ):
-                yield error
-
-    SpecValidator = extend_validator(Draft4Validator, {"properties": validate_defaults})
-    return SpecValidator
-
-
-NO_SPEC_VERSION_ERR_MSG = """Unable to get the spec version.
-You are missing either '"swagger": "2.0"' or '"openapi": "3.0.0"'
-from the top level of your spec."""
-
+    pass
+NO_SPEC_VERSION_ERR_MSG = 'Unable to get the spec version.\nYou are missing either \'"swagger": "2.0"\' or \'"openapi": "3.0.0"\'\nfrom the top level of your spec.'
 
 def canonical_base_path(base_path):
     """
     Make given "basePath" a canonical base URL which can be prepended to paths starting with "/".
     """
-    return base_path.rstrip("/")
-
+    pass
 
 class Specification(Mapping):
-
     operation_cls: t.Type[AbstractOperation]
 
-    def __init__(self, raw_spec, *, base_uri=""):
+    def __init__(self, raw_spec, *, base_uri=''):
         self._raw_spec = copy.deepcopy(raw_spec)
         self._set_defaults(raw_spec)
         self._validate_spec(raw_spec)
@@ -87,43 +49,39 @@ class Specification(Mapping):
     @abc.abstractmethod
     def _set_defaults(cls, spec):
         """set some default values in the spec"""
+        pass
 
     @classmethod
     def _validate_spec(cls, spec):
         """validate spec against schema"""
-        try:
-            OpenApiValidator = create_spec_validator(spec)
-            validator = OpenApiValidator(cls.openapi_schema)
-            validator.validate(spec)
-        except jsonschema.exceptions.ValidationError as e:
-            raise InvalidSpecification.create_from(e)
+        pass
 
     def get_path_params(self, path):
-        return deep_get(self._spec, ["paths", path]).get("parameters", [])
+        pass
 
     def get_operation(self, path, method):
-        return deep_get(self._spec, ["paths", path, method])
+        pass
 
     @property
     def raw(self):
-        return self._raw_spec
+        pass
 
     @property
     def spec(self):
-        return self._spec
+        pass
 
     @property
     def version(self):
-        return self._get_spec_version(self._spec)
+        pass
 
     @property
     def security(self):
-        return self._spec.get("security")
+        pass
 
     @property
     @abc.abstractmethod
     def security_schemes(self):
-        raise NotImplementedError
+        pass
 
     def __getitem__(self, k):
         return self._spec[k]
@@ -142,90 +100,42 @@ class Specification(Mapping):
         :param arguments: passed to Jinja2 renderer
         :param specification: path to specification
         """
-        arguments = arguments or {}
-
-        with specification.open(mode="rb") as openapi_yaml:
-            contents = openapi_yaml.read()
-            try:
-                openapi_template = contents.decode()
-            except UnicodeDecodeError:
-                openapi_template = contents.decode("utf-8", "replace")
-
-            openapi_string = jinja2.Template(openapi_template).render(**arguments)
-            return yaml.safe_load(openapi_string)
+        pass
 
     @classmethod
-    def from_file(cls, spec, *, arguments=None, base_uri=""):
+    def from_file(cls, spec, *, arguments=None, base_uri=''):
         """
         Takes in a path to a YAML file, and returns a Specification
         """
-        specification_path = pathlib.Path(spec)
-        spec = cls._load_spec_from_file(arguments, specification_path)
-        return cls.from_dict(spec, base_uri=base_uri)
+        pass
 
     @classmethod
-    def from_url(cls, spec, *, base_uri=""):
+    def from_url(cls, spec, *, base_uri=''):
         """
         Takes in a path to a YAML file, and returns a Specification
         """
-        spec = URLHandler()(spec)
-        return cls.from_dict(spec, base_uri=base_uri)
+        pass
 
     @staticmethod
     def _get_spec_version(spec):
-        try:
-            version_string = spec.get("openapi") or spec.get("swagger")
-        except AttributeError:
-            raise InvalidSpecification(NO_SPEC_VERSION_ERR_MSG)
-        if version_string is None:
-            raise InvalidSpecification(NO_SPEC_VERSION_ERR_MSG)
-        try:
-            version_tuple = tuple(map(int, version_string.split(".")))
-        except TypeError:
-            err = (
-                "Unable to convert version string to semantic version tuple: "
-                "{version_string}."
-            )
-            err = err.format(version_string=version_string)
-            raise InvalidSpecification(err)
-        return version_tuple
+        pass
 
     @classmethod
-    def from_dict(cls, spec, *, base_uri=""):
+    def from_dict(cls, spec, *, base_uri=''):
         """
         Takes in a dictionary, and returns a Specification
         """
-
-        def enforce_string_keys(obj):
-            # YAML supports integer keys, but JSON does not
-            if isinstance(obj, dict):
-                return {str(k): enforce_string_keys(v) for k, v in obj.items()}
-            return obj
-
-        spec = enforce_string_keys(spec)
-        version = cls._get_spec_version(spec)
-        if version < (3, 0, 0):
-            return Swagger2Specification(spec, base_uri=base_uri)
-        return OpenAPISpecification(spec, base_uri=base_uri)
+        pass
 
     def clone(self):
-        return type(self)(copy.deepcopy(self._raw_spec), base_uri=self._base_uri)
+        pass
 
     @classmethod
     def load(cls, spec, *, arguments=None):
-        if isinstance(spec, str) and (
-            spec.startswith("http://") or spec.startswith("https://")
-        ):
-            return cls.from_url(spec)
-        if not isinstance(spec, dict):
-            base_uri = f"{pathlib.Path(spec).parent}{os.sep}"
-            return cls.from_file(spec, arguments=arguments, base_uri=base_uri)
-        return cls.from_dict(spec)
+        pass
 
     def with_base_path(self, base_path):
-        new_spec = self.clone()
-        new_spec.base_path = base_path
-        return new_spec
+        pass
 
     @property
     @abc.abstractmethod
@@ -236,101 +146,71 @@ class Specification(Mapping):
     @abc.abstractmethod
     def base_path(self, base_path):
         pass
-
 
 class Swagger2Specification(Specification):
     """Python interface for a Swagger 2 specification."""
-
-    yaml_name = "swagger.yaml"
+    yaml_name = 'swagger.yaml'
     operation_cls = Swagger2Operation
-
-    openapi_schema = json.loads(
-        pkgutil.get_data("connexion", "resources/schemas/v2.0/schema.json")  # type: ignore
-    )
+    openapi_schema = json.loads(pkgutil.get_data('connexion', 'resources/schemas/v2.0/schema.json'))
 
     @classmethod
     def _set_defaults(cls, spec):
-        spec.setdefault("produces", [])
-        spec.setdefault("consumes", ["application/json"])
-        spec.setdefault("definitions", {})
-        spec.setdefault("parameters", {})
-        spec.setdefault("responses", {})
+        pass
 
     @property
     def produces(self):
-        return self._spec["produces"]
+        pass
 
     @property
     def consumes(self):
-        return self._spec["consumes"]
+        pass
 
     @property
     def definitions(self):
-        return self._spec["definitions"]
+        pass
 
     @property
     def parameter_definitions(self):
-        return self._spec["parameters"]
+        pass
 
     @property
     def response_definitions(self):
-        return self._spec["responses"]
+        pass
 
     @property
     def security_schemes(self):
-        return self._spec.get("securityDefinitions", {})
+        pass
 
     @property
     def base_path(self):
-        return canonical_base_path(self._spec.get("basePath", ""))
+        pass
 
     @base_path.setter
     def base_path(self, base_path):
-        base_path = canonical_base_path(base_path)
-        self._raw_spec["basePath"] = base_path
-        self._spec["basePath"] = base_path
-
+        pass
 
 class OpenAPISpecification(Specification):
     """Python interface for an OpenAPI 3 specification."""
-
-    yaml_name = "openapi.yaml"
+    yaml_name = 'openapi.yaml'
     operation_cls = OpenAPIOperation
-
-    openapi_schema = json.loads(
-        pkgutil.get_data("connexion", "resources/schemas/v3.0/schema.json")  # type: ignore
-    )
+    openapi_schema = json.loads(pkgutil.get_data('connexion', 'resources/schemas/v3.0/schema.json'))
 
     @classmethod
     def _set_defaults(cls, spec):
-        spec.setdefault("components", {})
+        pass
 
     @property
     def security_schemes(self):
-        return self._spec["components"].get("securitySchemes", {})
+        pass
 
     @property
     def components(self):
-        return self._spec["components"]
+        pass
 
     @property
     def base_path(self):
-        servers = self._spec.get("servers", [])
-        try:
-            # assume we're the first server in list
-            server = copy.deepcopy(servers[0])
-            server_vars = server.pop("variables", {})
-            server["url"] = server["url"].format(
-                **{k: v["default"] for k, v in server_vars.items()}
-            )
-            base_path = urlsplit(server["url"]).path
-        except IndexError:
-            base_path = ""
-        return canonical_base_path(base_path)
+        pass
 
     @base_path.setter
     def base_path(self, base_path):
-        base_path = canonical_base_path(base_path)
-        user_servers = [{"url": base_path}]
-        self._raw_spec["servers"] = user_servers
-        self._spec["servers"] = user_servers
+        pass

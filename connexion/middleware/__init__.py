@@ -1,2 +1,2 @@
-from .abstract import SpecMiddleware  # NOQA
-from .main import ConnexionMiddleware, MiddlewarePosition  # NOQA
+from .abstract import SpecMiddleware
+from .main import ConnexionMiddleware, MiddlewarePosition

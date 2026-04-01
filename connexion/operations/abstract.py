@@ -2,20 +2,14 @@
 This module defines an AbstractOperation class which implements an abstract Operation interface
 and functionality shared between Swagger 2 and OpenAPI 3 specifications.
 """
-
 import abc
 import logging
 import typing as t
-
 from connexion.utils import all_json
-
-logger = logging.getLogger("connexion.operations.abstract")
-
-DEFAULT_MIMETYPE = "application/json"
-
+logger = logging.getLogger('connexion.operations.abstract')
+DEFAULT_MIMETYPE = 'application/json'
 
 class AbstractOperation(metaclass=abc.ABCMeta):
-
     """
     An API routes requests to an Operation by a (path, method) pair.
     The operation uses a resolver to resolve its handler function.
@@ -33,17 +27,7 @@ class AbstractOperation(metaclass=abc.ABCMeta):
                 serious_business(stuff)
     """
 
-    def __init__(
-        self,
-        method,
-        path,
-        operation,
-        resolver,
-        app_security=None,
-        security_schemes=None,
-        randomize_endpoint=None,
-        uri_parser_class=None,
-    ):
+    def __init__(self, method, path, operation, resolver, app_security=None, security_schemes=None, randomize_endpoint=None, uri_parser_class=None):
         """
         :param method: HTTP method
         :type method: str
@@ -66,16 +50,14 @@ class AbstractOperation(metaclass=abc.ABCMeta):
         self._path = path
         self._operation = operation
         self._resolver = resolver
-        self._security = operation.get("security", app_security)
+        self._security = operation.get('security', app_security)
         self._security_schemes = security_schemes
         self._uri_parser_class = uri_parser_class
         self._randomize_endpoint = randomize_endpoint
-        self._operation_id = self._operation.get("operationId")
-
+        self._operation_id = self._operation.get('operationId')
         self._resolution = resolver.resolve(self)
         self._operation_id = self._resolution.operation_id
-
-        self._responses = self._operation.get("responses", {})
+        self._responses = self._operation.get('responses', {})
 
     @classmethod
     @abc.abstractmethod
@@ -87,59 +69,60 @@ class AbstractOperation(metaclass=abc.ABCMeta):
         """
         The HTTP method for this operation (ex. GET, POST)
         """
-        return self._method
+        pass
 
     @property
     def request_body(self):
         """The request body for this operation"""
+        pass
 
     @property
     def is_request_body_defined(self) -> bool:
         """Whether the request body is defined for this operation"""
-        return self.request_body != {}
+        pass
 
     @property
     def path(self):
         """
         The path of the operation, relative to the API base path
         """
-        return self._path
+        pass
 
     @property
     def security(self):
-        return self._security
+        pass
 
     @property
     def security_schemes(self):
-        return self._security_schemes
+        pass
 
     @property
     def responses(self):
         """
         Returns the responses for this operation
         """
-        return self._responses
+        pass
 
     @property
     def operation_id(self):
         """
         The operation id used to identify the operation internally to the app
         """
-        return self._operation_id
+        pass
 
     @property
     def randomize_endpoint(self):
         """
         number of random digits to generate and append to the operation_id.
         """
-        return self._randomize_endpoint
+        pass
 
     @property
     def router_controller(self):
         """
         The router controller to use (python module where handler functions live)
         """
-        return self._router_controller
+        pass
 
     @property
     @abc.abstractmethod
@@ -147,6 +130,7 @@ class AbstractOperation(metaclass=abc.ABCMeta):
         """
         Returns the parameters for this operation
         """
+        pass
 
     @property
     @abc.abstractmethod
@@ -154,6 +138,7 @@ class AbstractOperation(metaclass=abc.ABCMeta):
         """
         Content-Types that the operation produces
         """
+        pass
 
     @property
     @abc.abstractmethod
@@ -161,52 +146,56 @@ class AbstractOperation(metaclass=abc.ABCMeta):
         """
         Content-Types that the operation consumes
         """
+        pass
 
     @abc.abstractmethod
     def body_name(self, content_type: str) -> str:
         """
         Name of the body in the spec.
         """
+        pass
 
     @abc.abstractmethod
-    def body_schema(self, content_type: t.Optional[str] = None) -> dict:
+    def body_schema(self, content_type: t.Optional[str]=None) -> dict:
         """
         The body schema definition for this operation.
         """
+        pass
 
     @abc.abstractmethod
-    def body_definition(self, content_type: t.Optional[str] = None) -> dict:
+    def body_definition(self, content_type: t.Optional[str]=None) -> dict:
         """
         The body definition for this operation.
         :rtype: dict
         """
+        pass
 
     def response_definition(self, status_code=None, content_type=None):
         """
         response definition for this endpoint
         """
-        response_definition = self.responses.get(
-            str(status_code), self.responses.get("default", {})
-        )
-        return response_definition
+        pass
 
     @abc.abstractmethod
     def response_schema(self, status_code=None, content_type=None):
         """
         response schema for this endpoint
         """
+        pass
 
     @abc.abstractmethod
     def example_response(self, status_code=None, content_type=None):
         """
         Returns an example from the spec
         """
+        pass
 
     @abc.abstractmethod
     def get_path_parameter_types(self):
         """
         Returns the types for parameters in the path
         """
+        pass
 
     @abc.abstractmethod
     def with_definitions(self, schema):
@@ -215,6 +204,7 @@ class AbstractOperation(metaclass=abc.ABCMeta):
         attached. This allows any remaining references to be resolved by a
         validator (for example).
         """
+        pass
 
     def get_mimetype(self):
         """
@@ -223,23 +213,14 @@ class AbstractOperation(metaclass=abc.ABCMeta):
 
         :rtype str
         """
-        # TODO: don't default
-        if all_json(self.produces):
-            try:
-                return self.produces[0]
-            except IndexError:
-                return DEFAULT_MIMETYPE
-        elif len(self.produces) == 1:
-            return self.produces[0]
-        else:
-            return DEFAULT_MIMETYPE
+        pass
 
     @property
     def uri_parser_class(self):
         """
         The uri parser class for this operation.
         """
-        return self._uri_parser_class
+        pass
 
     @property
     def function(self):
@@ -248,4 +229,4 @@ class AbstractOperation(metaclass=abc.ABCMeta):
 
         :rtype: types.FunctionType
         """
-        return self._resolution.function
+        pass

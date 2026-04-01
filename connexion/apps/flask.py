@@ -4,14 +4,12 @@ This module defines a FlaskApp, a Connexion application to wrap a Flask applicat
 import functools
 import pathlib
 import typing as t
-
 import flask
 import starlette.exceptions
 import werkzeug.exceptions
 from a2wsgi import WSGIMiddleware
 from flask import Response as FlaskResponse
 from starlette.types import Receive, Scope, Send
-
 from connexion.apps.abstract import AbstractApp
 from connexion.decorators import FlaskDecorator
 from connexion.exceptions import ResolverError
@@ -26,15 +24,9 @@ from connexion.resolver import Resolver
 from connexion.types import MaybeAwaitable, WSGIApp
 from connexion.uri_parsing import AbstractURIParser
 
-
 class FlaskOperation:
-    def __init__(
-        self,
-        fn: t.Callable,
-        jsonifier: Jsonifier,
-        operation_id: str,
-        pythonic_params: bool,
-    ) -> None:
+
+    def __init__(self, fn: t.Callable, jsonifier: Jsonifier, operation_id: str, pythonic_params: bool) -> None:
         self._fn = fn
         self.jsonifier = jsonifier
         self.operation_id = operation_id
@@ -42,153 +34,70 @@ class FlaskOperation:
         functools.update_wrapper(self, fn)
 
     @classmethod
-    def from_operation(
-        cls,
-        operation: AbstractOperation,
-        *,
-        pythonic_params: bool,
-        jsonifier: Jsonifier,
-    ) -> "FlaskOperation":
-        return cls(
-            fn=operation.function,
-            jsonifier=jsonifier,
-            operation_id=operation.operation_id,
-            pythonic_params=pythonic_params,
-        )
+    def from_operation(cls, operation: AbstractOperation, *, pythonic_params: bool, jsonifier: Jsonifier) -> 'FlaskOperation':
+        pass
 
     @property
     def fn(self) -> t.Callable:
-        decorator = FlaskDecorator(
-            pythonic_params=self.pythonic_params,
-            jsonifier=self.jsonifier,
-        )
-        return decorator(self._fn)
+        pass
 
     def __call__(self, *args, **kwargs) -> FlaskResponse:
         return self.fn(*args, **kwargs)
 
-
 class FlaskApi(AbstractRoutingAPI):
-    def __init__(
-        self, *args, jsonifier: t.Optional[Jsonifier] = None, **kwargs
-    ) -> None:
+
+    def __init__(self, *args, jsonifier: t.Optional[Jsonifier]=None, **kwargs) -> None:
         self.jsonifier = jsonifier or Jsonifier(flask.json, indent=2)
         super().__init__(*args, **kwargs)
 
-    def _set_base_path(self, base_path: t.Optional[str] = None) -> None:
-        super()._set_base_path(base_path)
-        self._set_blueprint()
+    def _set_base_path(self, base_path: t.Optional[str]=None) -> None:
+        pass
 
     def _set_blueprint(self):
-        endpoint = flask_utils.flaskify_endpoint(self.base_path) or "/"
-        self.blueprint = flask.Blueprint(
-            endpoint,
-            __name__,
-            url_prefix=self.base_path,
-        )
+        pass
 
     def _add_resolver_error_handler(self, method: str, path: str, err: ResolverError):
         pass
 
     def make_operation(self, operation):
-        return FlaskOperation.from_operation(
-            operation, pythonic_params=self.pythonic_params, jsonifier=self.jsonifier
-        )
+        pass
 
     @staticmethod
-    def _framework_path_and_name(
-        operation: AbstractOperation, path: str
-    ) -> t.Tuple[str, str]:
-        flask_path = flask_utils.flaskify_path(
-            path, operation.get_path_parameter_types()
-        )
-        endpoint_name = flask_utils.flaskify_endpoint(
-            operation.operation_id, operation.randomize_endpoint
-        )
-        return flask_path, endpoint_name
+    def _framework_path_and_name(operation: AbstractOperation, path: str) -> t.Tuple[str, str]:
+        pass
 
-    def _add_operation_internal(
-        self,
-        method: str,
-        path: str,
-        operation: t.Callable,
-        name: t.Optional[str] = None,
-    ) -> None:
-        self.blueprint.add_url_rule(path, name, operation, methods=[method])
+    def _add_operation_internal(self, method: str, path: str, operation: t.Callable, name: t.Optional[str]=None) -> None:
+        pass
 
-    def add_url_rule(
-        self,
-        rule,
-        endpoint: t.Optional[str] = None,
-        view_func: t.Optional[t.Callable] = None,
-        **options,
-    ):
-        return self.blueprint.add_url_rule(rule, endpoint, view_func, **options)
-
+    def add_url_rule(self, rule, endpoint: t.Optional[str]=None, view_func: t.Optional[t.Callable]=None, **options):
+        pass
 
 class FlaskASGIApp(SpecMiddleware):
+
     def __init__(self, import_name, server_args: dict, **kwargs):
         self.app = flask.Flask(import_name, **server_args)
         self.app.json = flask_utils.FlaskJSONProvider(self.app)
-        self.app.url_map.converters["float"] = flask_utils.NumberConverter
-        self.app.url_map.converters["int"] = flask_utils.IntegerConverter
-
-        # Propagate Errors so we can handle them in the middleware
-        self.app.config["PROPAGATE_EXCEPTIONS"] = True
-        self.app.config["TRAP_BAD_REQUEST_ERRORS"] = True
-        self.app.config["TRAP_HTTP_EXCEPTIONS"] = True
-
+        self.app.url_map.converters['float'] = flask_utils.NumberConverter
+        self.app.url_map.converters['int'] = flask_utils.IntegerConverter
+        self.app.config['PROPAGATE_EXCEPTIONS'] = True
+        self.app.config['TRAP_BAD_REQUEST_ERRORS'] = True
+        self.app.config['TRAP_HTTP_EXCEPTIONS'] = True
         self.asgi_app = WSGIMiddleware(self.app.wsgi_app)
 
-    def add_api(self, specification, *, name: t.Optional[str] = None, **kwargs):
-        api = FlaskApi(specification, **kwargs)
+    def add_api(self, specification, *, name: t.Optional[str]=None, **kwargs):
+        pass
 
-        if name is not None:
-            self.app.register_blueprint(api.blueprint, name=name)
-        else:
-            self.app.register_blueprint(api.blueprint)
-
-        return api
-
-    def add_url_rule(
-        self,
-        rule,
-        endpoint: t.Optional[str] = None,
-        view_func: t.Optional[t.Callable] = None,
-        **options,
-    ):
-        return self.app.add_url_rule(rule, endpoint, view_func, **options)
+    def add_url_rule(self, rule, endpoint: t.Optional[str]=None, view_func: t.Optional[t.Callable]=None, **options):
+        pass
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         return await self.asgi_app(scope, receive, send)
 
-
 class FlaskApp(AbstractApp):
     """Connexion Application based on ConnexionMiddleware wrapping a Flask application."""
-
     _middleware_app: FlaskASGIApp
 
-    def __init__(
-        self,
-        import_name: str,
-        *,
-        lifespan: t.Optional[Lifespan] = None,
-        middlewares: t.Optional[list] = None,
-        server_args: t.Optional[dict] = None,
-        specification_dir: t.Union[pathlib.Path, str] = "",
-        arguments: t.Optional[dict] = None,
-        auth_all_paths: t.Optional[bool] = None,
-        jsonifier: t.Optional[Jsonifier] = None,
-        pythonic_params: t.Optional[bool] = None,
-        resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
-        resolver_error: t.Optional[int] = None,
-        strict_validation: t.Optional[bool] = None,
-        swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
-        uri_parser_class: t.Optional[AbstractURIParser] = None,
-        validate_responses: t.Optional[bool] = None,
-        validator_map: t.Optional[dict] = None,
-        security_map: t.Optional[dict] = None,
-    ):
+    def __init__(self, import_name: str, *, lifespan: t.Optional[Lifespan]=None, middlewares: t.Optional[list]=None, server_args: t.Optional[dict]=None, specification_dir: t.Union[pathlib.Path, str]='', arguments: t.Optional[dict]=None, auth_all_paths: t.Optional[bool]=None, jsonifier: t.Optional[Jsonifier]=None, pythonic_params: t.Optional[bool]=None, resolver: t.Optional[t.Union[Resolver, t.Callable]]=None, resolver_error: t.Optional[int]=None, strict_validation: t.Optional[bool]=None, swagger_ui_options: t.Optional[SwaggerUIOptions]=None, uri_parser_class: t.Optional[AbstractURIParser]=None, validate_responses: t.Optional[bool]=None, validator_map: t.Optional[dict]=None, security_map: t.Optional[dict]=None):
         """
         :param import_name: The name of the package or module that this object belongs to. If you
             are using a single module, __name__ is always the correct value. If you however are
@@ -225,58 +134,21 @@ class FlaskApp(AbstractApp):
             :obj:`security.SECURITY_HANDLERS`
         """
         self._middleware_app = FlaskASGIApp(import_name, server_args or {})
-
-        super().__init__(
-            import_name,
-            lifespan=lifespan,
-            middlewares=middlewares,
-            specification_dir=specification_dir,
-            arguments=arguments,
-            auth_all_paths=auth_all_paths,
-            jsonifier=jsonifier,
-            pythonic_params=pythonic_params,
-            resolver=resolver,
-            resolver_error=resolver_error,
-            strict_validation=strict_validation,
-            swagger_ui_options=swagger_ui_options,
-            uri_parser_class=uri_parser_class,
-            validate_responses=validate_responses,
-            validator_map=validator_map,
-            security_map=security_map,
-        )
-
+        super().__init__(import_name, lifespan=lifespan, middlewares=middlewares, specification_dir=specification_dir, arguments=arguments, auth_all_paths=auth_all_paths, jsonifier=jsonifier, pythonic_params=pythonic_params, resolver=resolver, resolver_error=resolver_error, strict_validation=strict_validation, swagger_ui_options=swagger_ui_options, uri_parser_class=uri_parser_class, validate_responses=validate_responses, validator_map=validator_map, security_map=security_map)
         self.app = self._middleware_app.app
-        self.app.register_error_handler(
-            werkzeug.exceptions.HTTPException, self._http_exception
-        )
+        self.app.register_error_handler(werkzeug.exceptions.HTTPException, self._http_exception)
 
     def _http_exception(self, exc: werkzeug.exceptions.HTTPException):
         """Reraise werkzeug HTTPExceptions as starlette HTTPExceptions"""
-        raise starlette.exceptions.HTTPException(exc.code, detail=exc.description)
+        pass
 
-    def add_url_rule(
-        self,
-        rule,
-        endpoint: t.Optional[str] = None,
-        view_func: t.Optional[t.Callable] = None,
-        **options,
-    ):
-        self._middleware_app.add_url_rule(
-            rule, endpoint=endpoint, view_func=view_func, **options
-        )
+    def add_url_rule(self, rule, endpoint: t.Optional[str]=None, view_func: t.Optional[t.Callable]=None, **options):
+        pass
 
-    def add_error_handler(
-        self,
-        code_or_exception: t.Union[int, t.Type[Exception]],
-        function: t.Callable[
-            [ConnexionRequest, Exception], MaybeAwaitable[ConnexionResponse]
-        ],
-    ) -> None:
-        self.middleware.add_error_handler(code_or_exception, function)
+    def add_error_handler(self, code_or_exception: t.Union[int, t.Type[Exception]], function: t.Callable[[ConnexionRequest, Exception], MaybeAwaitable[ConnexionResponse]]) -> None:
+        pass
 
-    def add_wsgi_middleware(
-        self, middleware: t.Type[WSGIApp], **options: t.Any
-    ) -> None:
+    def add_wsgi_middleware(self, middleware: t.Type[WSGIApp], **options: t.Any) -> None:
         """Wrap the underlying Flask application with a WSGI middleware. Note that it will only be
         called at the end of the middleware stack. Middleware that needs to act sooner, needs to
         be added as ASGI middleware instead.
@@ -286,6 +158,4 @@ class FlaskApp(AbstractApp):
         :param middleware: Middleware class to add
         :param options: Options to pass to the middleware_class on initialization
         """
-        self._middleware_app.asgi_app.app = middleware(
-            self._middleware_app.asgi_app.app, **options  # type: ignore
-        )
+        pass

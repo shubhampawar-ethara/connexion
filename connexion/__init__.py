@@ -6,27 +6,21 @@ unique, as many tools generate the specification based on your Python code. You 
 REST API in as much detail as you want; then Connexion guarantees that it will work as you
 specified.
 """
-
-from .apps import AbstractApp  # NOQA
+from .apps import AbstractApp
 from .apps.asynchronous import AsyncApp
-from .datastructures import NoContent  # NOQA
-from .exceptions import ProblemException  # NOQA
-from .problem import problem  # NOQA
-from .resolver import Resolution, Resolver, RestyResolver  # NOQA
-from .utils import not_installed_error  # NOQA
-
+from .datastructures import NoContent
+from .exceptions import ProblemException
+from .problem import problem
+from .resolver import Resolution, Resolver, RestyResolver
+from .utils import not_installed_error
 try:
     from connexion.apps.flask import FlaskApi, FlaskApp
-except ImportError as e:  # pragma: no cover
-    _flask_not_installed_error = not_installed_error(
-        e, msg="Please install connexion using the 'flask' extra"
-    )
-    FlaskApi = _flask_not_installed_error  # type: ignore
-    FlaskApp = _flask_not_installed_error  # type: ignore
-
+except ImportError as e:
+    _flask_not_installed_error = not_installed_error(e, msg="Please install connexion using the 'flask' extra")
+    FlaskApi = _flask_not_installed_error
+    FlaskApp = _flask_not_installed_error
 from connexion.apps.asynchronous import AsyncApi, AsyncApp
 from connexion.context import request
 from connexion.middleware import ConnexionMiddleware
-
 App = FlaskApp
 Api = FlaskApi

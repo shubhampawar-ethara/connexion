@@ -6,9 +6,7 @@ import pathlib
 import typing as t
 from dataclasses import dataclass, field
 from functools import partial
-
 from starlette.types import ASGIApp, Receive, Scope, Send
-
 from connexion import utils
 from connexion.handlers import ResolverErrorHandler
 from connexion.jsonifier import Jsonifier
@@ -29,9 +27,7 @@ from connexion.spec import Specification
 from connexion.types import MaybeAwaitable
 from connexion.uri_parsing import AbstractURIParser
 from connexion.utils import inspect_function_arguments
-
 logger = logging.getLogger(__name__)
-
 
 @dataclass
 class _Options:
@@ -47,7 +43,6 @@ class _Options:
     methods. This is necessary for this class to be able to differentiate between missing and
     falsy arguments.
     """
-
     arguments: t.Optional[dict] = None
     auth_all_paths: t.Optional[bool] = False
     jsonifier: t.Optional[Jsonifier] = None
@@ -63,156 +58,50 @@ class _Options:
     security_map: t.Optional[dict] = None
 
     def __post_init__(self):
-        self.resolver = (
-            Resolver(self.resolver) if callable(self.resolver) else self.resolver
-        )
+        self.resolver = Resolver(self.resolver) if callable(self.resolver) else self.resolver
         self.resolver_error_handler = self._resolver_error_handler_factory()
 
-    def _resolver_error_handler_factory(
-        self,
-    ) -> t.Optional[t.Callable[[], ResolverErrorHandler]]:
+    def _resolver_error_handler_factory(self) -> t.Optional[t.Callable[[], ResolverErrorHandler]]:
         """Returns a factory to create a ResolverErrorHandler."""
-        if self.resolver_error is not None:
+        pass
 
-            def resolver_error_handler(*args, **kwargs) -> ResolverErrorHandler:
-                return ResolverErrorHandler(self.resolver_error, *args, **kwargs)
-
-            return resolver_error_handler
-        return None
-
-    def replace(self, **changes) -> "_Options":
+    def replace(self, **changes) -> '_Options':
         """Update mechanism to overwrite the options. None values are discarded.
 
         :param changes: Arguments accepted by the __init__ method of this class.
 
         :return: An new _Options object with updated arguments.
         """
-        changes = {key: value for key, value in changes.items() if value is not None}
-        return dataclasses.replace(self, **changes)
-
+        pass
 
 class MiddlewarePosition(enum.Enum):
     """Positions to insert a middleware"""
-
     BEFORE_EXCEPTION = ExceptionMiddleware
-    """Add before the :class:`ExceptionMiddleware`. This is useful if you want your changes to
-    affect the way exceptions are handled, such as a custom error handler.
-
-    Be mindful that security has not yet been applied at this stage.
-    Additionally, the inserted middleware is positioned before the RoutingMiddleware, so you cannot
-    leverage any routing information yet and should implement your middleware to work globally
-    instead of on an operation level.
-
-    Useful for middleware which should also be applied to error responses. Note that errors
-    raised here will not be handled by the exception handlers and will always result in an
-    internal server error response.
-
-    :meta hide-value:
-    """
+    'Add before the :class:`ExceptionMiddleware`. This is useful if you want your changes to\n    affect the way exceptions are handled, such as a custom error handler.\n\n    Be mindful that security has not yet been applied at this stage.\n    Additionally, the inserted middleware is positioned before the RoutingMiddleware, so you cannot\n    leverage any routing information yet and should implement your middleware to work globally\n    instead of on an operation level.\n\n    Useful for middleware which should also be applied to error responses. Note that errors\n    raised here will not be handled by the exception handlers and will always result in an\n    internal server error response.\n\n    :meta hide-value:\n    '
     BEFORE_SWAGGER = SwaggerUIMiddleware
-    """Add before the :class:`SwaggerUIMiddleware`. This is useful if you want your changes to
-    affect the Swagger UI, such as a path altering middleware that should also alter the paths
-    exposed by the Swagger UI
-
-    Be mindful that security has not yet been applied at this stage.
-
-    Since the inserted middleware is positioned before the RoutingMiddleware, you cannot leverage
-    any routing information yet and should implement your middleware to work globally instead of on
-    an operation level.
-
-    :meta hide-value:
-    """
+    'Add before the :class:`SwaggerUIMiddleware`. This is useful if you want your changes to\n    affect the Swagger UI, such as a path altering middleware that should also alter the paths\n    exposed by the Swagger UI\n\n    Be mindful that security has not yet been applied at this stage.\n\n    Since the inserted middleware is positioned before the RoutingMiddleware, you cannot leverage\n    any routing information yet and should implement your middleware to work globally instead of on\n    an operation level.\n\n    :meta hide-value:\n    '
     BEFORE_ROUTING = RoutingMiddleware
-    """Add before the :class:`RoutingMiddleware`. This is useful if you want your changes to be
-    applied before hitting the router, such as for path altering or CORS middleware.
-
-    Be mindful that security has not yet been applied at this stage.
-
-    Since the inserted middleware is positioned before the RoutingMiddleware, you cannot leverage
-    any routing information yet and should implement your middleware to work globally instead of on
-    an operation level.
-
-    :meta hide-value:
-    """
+    'Add before the :class:`RoutingMiddleware`. This is useful if you want your changes to be\n    applied before hitting the router, such as for path altering or CORS middleware.\n\n    Be mindful that security has not yet been applied at this stage.\n\n    Since the inserted middleware is positioned before the RoutingMiddleware, you cannot leverage\n    any routing information yet and should implement your middleware to work globally instead of on\n    an operation level.\n\n    :meta hide-value:\n    '
     BEFORE_SECURITY = SecurityMiddleware
-    """Add before the :class:`SecurityMiddleware`. Insert middleware here that needs to be able to
-    adapt incoming requests before security is applied.
-
-    Be mindful that security has not yet been applied at this stage.
-
-    Since the inserted middleware is positioned after the RoutingMiddleware, you can leverage
-    routing information and implement the middleware to work on an individual operation level.
-
-    :meta hide-value:
-    """
+    'Add before the :class:`SecurityMiddleware`. Insert middleware here that needs to be able to\n    adapt incoming requests before security is applied.\n\n    Be mindful that security has not yet been applied at this stage.\n\n    Since the inserted middleware is positioned after the RoutingMiddleware, you can leverage\n    routing information and implement the middleware to work on an individual operation level.\n\n    :meta hide-value:\n    '
     BEFORE_VALIDATION = RequestValidationMiddleware
-    """Add before the :class:`RequestValidationMiddleware`. Insert middleware here that needs to be
-    able to adapt incoming requests before they are validated.
-
-    Since the inserted middleware is positioned after the RoutingMiddleware, you can leverage
-    routing information and implement the middleware to work on an individual operation level.
-
-    :meta hide-value:
-    """
+    'Add before the :class:`RequestValidationMiddleware`. Insert middleware here that needs to be\n    able to adapt incoming requests before they are validated.\n\n    Since the inserted middleware is positioned after the RoutingMiddleware, you can leverage\n    routing information and implement the middleware to work on an individual operation level.\n\n    :meta hide-value:\n    '
     BEFORE_CONTEXT = ContextMiddleware
-    """Add before the :class:`ContextMiddleware`, near the end of the stack. This is the default
-    location. The inserted middleware is only followed by the ContextMiddleware, which ensures any
-    changes to the context are properly exposed to the application.
-
-    Since the inserted middleware is positioned after the RoutingMiddleware, you can leverage
-    routing information and implement the middleware to work on an individual operation level.
-
-    Since the inserted middleware is positioned after the ResponseValidationMiddleware,
-    it can intercept responses coming from the application and alter them before they are validated.
-
-    :meta hide-value:
-    """
-
+    'Add before the :class:`ContextMiddleware`, near the end of the stack. This is the default\n    location. The inserted middleware is only followed by the ContextMiddleware, which ensures any\n    changes to the context are properly exposed to the application.\n\n    Since the inserted middleware is positioned after the RoutingMiddleware, you can leverage\n    routing information and implement the middleware to work on an individual operation level.\n\n    Since the inserted middleware is positioned after the ResponseValidationMiddleware,\n    it can intercept responses coming from the application and alter them before they are validated.\n\n    :meta hide-value:\n    '
 
 class API:
+
     def __init__(self, specification, *, base_path, **kwargs) -> None:
         self.specification = specification
         self.base_path = base_path
         self.kwargs = kwargs
 
-
 class ConnexionMiddleware:
     """The main Connexion middleware, which wraps a list of specialized middlewares around the
     provided application."""
+    default_middlewares = [ServerErrorMiddleware, ExceptionMiddleware, SwaggerUIMiddleware, RoutingMiddleware, SecurityMiddleware, RequestValidationMiddleware, ResponseValidationMiddleware, LifespanMiddleware, ContextMiddleware]
 
-    default_middlewares = [
-        ServerErrorMiddleware,
-        ExceptionMiddleware,
-        SwaggerUIMiddleware,
-        RoutingMiddleware,
-        SecurityMiddleware,
-        RequestValidationMiddleware,
-        ResponseValidationMiddleware,
-        LifespanMiddleware,
-        ContextMiddleware,
-    ]
-
-    def __init__(
-        self,
-        app: ASGIApp,
-        *,
-        import_name: t.Optional[str] = None,
-        lifespan: t.Optional[Lifespan] = None,
-        middlewares: t.Optional[t.List[ASGIApp]] = None,
-        specification_dir: t.Union[pathlib.Path, str] = "",
-        arguments: t.Optional[dict] = None,
-        auth_all_paths: t.Optional[bool] = None,
-        jsonifier: t.Optional[Jsonifier] = None,
-        pythonic_params: t.Optional[bool] = None,
-        resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
-        resolver_error: t.Optional[int] = None,
-        strict_validation: t.Optional[bool] = None,
-        swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
-        uri_parser_class: t.Optional[AbstractURIParser] = None,
-        validate_responses: t.Optional[bool] = None,
-        validator_map: t.Optional[dict] = None,
-        security_map: t.Optional[dict] = None,
-    ):
+    def __init__(self, app: ASGIApp, *, import_name: t.Optional[str]=None, lifespan: t.Optional[Lifespan]=None, middlewares: t.Optional[t.List[ASGIApp]]=None, specification_dir: t.Union[pathlib.Path, str]='', arguments: t.Optional[dict]=None, auth_all_paths: t.Optional[bool]=None, jsonifier: t.Optional[Jsonifier]=None, pythonic_params: t.Optional[bool]=None, resolver: t.Optional[t.Union[Resolver, t.Callable]]=None, resolver_error: t.Optional[int]=None, strict_validation: t.Optional[bool]=None, swagger_ui_options: t.Optional[SwaggerUIOptions]=None, uri_parser_class: t.Optional[AbstractURIParser]=None, validate_responses: t.Optional[bool]=None, validator_map: t.Optional[dict]=None, security_map: t.Optional[dict]=None):
         """
         :param import_name: The name of the package or module that this object belongs to. If you
             are using a single module, __name__ is always the correct value. If you however are
@@ -247,70 +136,25 @@ class ConnexionMiddleware:
         """
         import_name = import_name or str(pathlib.Path.cwd())
         self.root_path = utils.get_root_path(import_name)
-
         spec_dir = pathlib.Path(specification_dir)
-        self.specification_dir = (
-            spec_dir if spec_dir.is_absolute() else self.root_path / spec_dir
-        )
-
+        self.specification_dir = spec_dir if spec_dir.is_absolute() else self.root_path / spec_dir
         self.app = app
         self.lifespan = lifespan
-        self.middlewares = (
-            middlewares
-            if middlewares is not None
-            else copy.copy(self.default_middlewares)
-        )
+        self.middlewares = middlewares if middlewares is not None else copy.copy(self.default_middlewares)
         self.middleware_stack: t.Optional[t.Iterable[ASGIApp]] = None
         self.apis: t.List[API] = []
         self.error_handlers: t.List[tuple] = []
-
-        self.options = _Options(
-            arguments=arguments,
-            auth_all_paths=auth_all_paths,
-            jsonifier=jsonifier,
-            pythonic_params=pythonic_params,
-            resolver=resolver,
-            resolver_error=resolver_error,
-            strict_validation=strict_validation,
-            swagger_ui_options=swagger_ui_options,
-            uri_parser_class=uri_parser_class,
-            validate_responses=validate_responses,
-            validator_map=validator_map,
-            security_map=security_map,
-        )
-
+        self.options = _Options(arguments=arguments, auth_all_paths=auth_all_paths, jsonifier=jsonifier, pythonic_params=pythonic_params, resolver=resolver, resolver_error=resolver_error, strict_validation=strict_validation, swagger_ui_options=swagger_ui_options, uri_parser_class=uri_parser_class, validate_responses=validate_responses, validator_map=validator_map, security_map=security_map)
         self.extra_files: t.List[str] = []
 
-    def add_middleware(
-        self,
-        middleware_class: t.Type[ASGIApp],
-        *,
-        position: MiddlewarePosition = MiddlewarePosition.BEFORE_CONTEXT,
-        **options: t.Any,
-    ) -> None:
+    def add_middleware(self, middleware_class: t.Type[ASGIApp], *, position: MiddlewarePosition=MiddlewarePosition.BEFORE_CONTEXT, **options: t.Any) -> None:
         """Add a middleware to the stack on the specified position.
 
         :param middleware_class: Middleware class to add
         :param position: Position to add the middleware, one of the MiddlewarePosition Enum
         :param options: Options to pass to the middleware_class on initialization
         """
-        if self.middleware_stack is not None:
-            raise RuntimeError("Cannot add middleware after an application has started")
-
-        for m, middleware in enumerate(self.middlewares):
-            if isinstance(middleware, partial):
-                middleware = middleware.func
-
-            if middleware == position.value:
-                self.middlewares.insert(
-                    m, t.cast(ASGIApp, partial(middleware_class, **options))
-                )
-                break
-        else:
-            raise ValueError(
-                f"Could not insert middleware at position {position.name}. "
-                f"Please make sure you have a {position.value} in your stack."
-            )
+        pass
 
     def _build_middleware_stack(self) -> t.Tuple[ASGIApp, t.Iterable[ASGIApp]]:
         """Apply all middlewares to the provided app.
@@ -318,55 +162,9 @@ class ConnexionMiddleware:
         :return: Tuple of the outer middleware wrapping the application and a list of the wrapped
             middlewares, including the wrapped application.
         """
-        # Include the wrapped application in the returned list.
-        app = self.app
-        apps = [app]
-        for middleware in reversed(self.middlewares):
-            arguments, _ = inspect_function_arguments(middleware)
-            if "lifespan" in arguments:
-                app = middleware(app, lifespan=self.lifespan)  # type: ignore
-            else:
-                app = middleware(app)  # type: ignore
-            apps.append(app)
+        pass
 
-        # We sort the APIs by base path so that the most specific APIs are registered first.
-        # This is due to the way Starlette matches routes.
-        self.apis = utils.sort_apis_by_basepath(self.apis)
-        for app in apps:
-            if isinstance(app, SpecMiddleware):
-                for api in self.apis:
-                    app.add_api(
-                        api.specification,
-                        base_path=api.base_path,
-                        **api.kwargs,
-                    )
-
-            if isinstance(app, ExceptionMiddleware):
-                for error_handler in self.error_handlers:
-                    app.add_exception_handler(*error_handler)
-
-        return app, list(reversed(apps))
-
-    def add_api(
-        self,
-        specification: t.Union[pathlib.Path, str, dict],
-        *,
-        base_path: t.Optional[str] = None,
-        name: t.Optional[str] = None,
-        arguments: t.Optional[dict] = None,
-        auth_all_paths: t.Optional[bool] = None,
-        jsonifier: t.Optional[Jsonifier] = None,
-        pythonic_params: t.Optional[bool] = None,
-        resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
-        resolver_error: t.Optional[int] = None,
-        strict_validation: t.Optional[bool] = None,
-        swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
-        uri_parser_class: t.Optional[AbstractURIParser] = None,
-        validate_responses: t.Optional[bool] = None,
-        validator_map: t.Optional[dict] = None,
-        security_map: t.Optional[dict] = None,
-        **kwargs,
-    ) -> None:
+    def add_api(self, specification: t.Union[pathlib.Path, str, dict], *, base_path: t.Optional[str]=None, name: t.Optional[str]=None, arguments: t.Optional[dict]=None, auth_all_paths: t.Optional[bool]=None, jsonifier: t.Optional[Jsonifier]=None, pythonic_params: t.Optional[bool]=None, resolver: t.Optional[t.Union[Resolver, t.Callable]]=None, resolver_error: t.Optional[int]=None, strict_validation: t.Optional[bool]=None, swagger_ui_options: t.Optional[SwaggerUIOptions]=None, uri_parser_class: t.Optional[AbstractURIParser]=None, validate_responses: t.Optional[bool]=None, validator_map: t.Optional[dict]=None, security_map: t.Optional[dict]=None, **kwargs) -> None:
         """
         Register een API represented by a single OpenAPI specification on this middleware.
         Multiple APIs can be registered on a single middleware.
@@ -403,50 +201,9 @@ class ConnexionMiddleware:
             middlewares. This can be used to pass arguments to middlewares added beyond the default
             ones.
         """
-        if self.middleware_stack is not None:
-            raise RuntimeError("Cannot add api after an application has started")
+        pass
 
-        if isinstance(specification, str) and (
-            specification.startswith("http://") or specification.startswith("https://")
-        ):
-            pass
-        elif isinstance(specification, (pathlib.Path, str)):
-            specification = t.cast(pathlib.Path, self.specification_dir / specification)
-
-            # Add specification as file to watch for reloading
-            if pathlib.Path.cwd() in specification.parents:
-                self.extra_files.append(
-                    str(specification.relative_to(pathlib.Path.cwd()))
-                )
-
-        specification = Specification.load(specification, arguments=arguments)
-
-        options = self.options.replace(
-            auth_all_paths=auth_all_paths,
-            jsonifier=jsonifier,
-            swagger_ui_options=swagger_ui_options,
-            pythonic_params=pythonic_params,
-            resolver=resolver,
-            resolver_error=resolver_error,
-            strict_validation=strict_validation,
-            uri_parser_class=uri_parser_class,
-            validate_responses=validate_responses,
-            validator_map=validator_map,
-            security_map=security_map,
-        )
-
-        api = API(
-            specification, base_path=base_path, name=name, **options.__dict__, **kwargs
-        )
-        self.apis.append(api)
-
-    def add_error_handler(
-        self,
-        code_or_exception: t.Union[int, t.Type[Exception]],
-        function: t.Callable[
-            [ConnexionRequest, Exception], MaybeAwaitable[ConnexionResponse]
-        ],
-    ) -> None:
+    def add_error_handler(self, code_or_exception: t.Union[int, t.Type[Exception]], function: t.Callable[[ConnexionRequest, Exception], MaybeAwaitable[ConnexionResponse]]) -> None:
         """
         Register a callable to handle application errors.
 
@@ -454,50 +211,19 @@ class ConnexionMiddleware:
             handle.
         :param function: Callable that will handle exception, may be async.
         """
-        if self.middleware_stack is not None:
-            raise RuntimeError(
-                "Cannot add error handler after an application has started"
-            )
+        pass
 
-        error_handler = (code_or_exception, function)
-        self.error_handlers.append(error_handler)
-
-    def run(self, import_string: t.Optional[str] = None, **kwargs):
+    def run(self, import_string: t.Optional[str]=None, **kwargs):
         """Run the application using uvicorn.
 
         :param import_string: application as import string (eg. "main:app"). This is needed to run
                               using reload.
         :param kwargs: kwargs to pass to `uvicorn.run`.
         """
-        try:
-            import uvicorn
-        except ImportError:
-            raise RuntimeError(
-                "uvicorn is not installed. Please install connexion using the uvicorn extra "
-                "(connexion[uvicorn])"
-            )
-
-        logger.warning(
-            f"`{self.__class__.__name__}.run` is optimized for development. "
-            "For production, run using a dedicated ASGI server."
-        )
-
-        app: t.Union[str, ConnexionMiddleware]
-        if import_string is not None:
-            app = import_string
-            kwargs.setdefault("reload", True)
-            kwargs["reload_includes"] = self.extra_files + kwargs.get(
-                "reload_includes", []
-            )
-        else:
-            app = self
-
-        uvicorn.run(app, **kwargs)
+        pass
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if self.middleware_stack is None:
             self.app, self.middleware_stack = self._build_middleware_stack()
-        # Set so starlette router throws exceptions instead of returning error responses
-        # This instance is also passed to any lifespan handler
-        scope["app"] = self
+        scope['app'] = self
         await self.app(scope, receive, send)

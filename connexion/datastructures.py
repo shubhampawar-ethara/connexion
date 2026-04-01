@@ -1,9 +1,5 @@
 from fnmatch import fnmatch
-
-# special marker object to return empty content for any status code
-# e.g. in app method do "return NoContent, 201"
 NoContent = object()
-
 
 class MediaTypeDict(dict):
     """
@@ -14,17 +10,13 @@ class MediaTypeDict(dict):
     """
 
     def __getitem__(self, item):
-        # Sort keys in order of specificity
-        for key in sorted(self, key=lambda k: ("*" not in k, k), reverse=True):
+        for key in sorted(self, key=lambda k: ('*' not in k, k), reverse=True):
             if fnmatch(item, key):
                 return super().__getitem__(key)
         raise super().__getitem__(item)
 
     def get(self, item, default=None):
-        try:
-            return self[item]
-        except KeyError:
-            return default
+        pass
 
     def __contains__(self, item):
         try:

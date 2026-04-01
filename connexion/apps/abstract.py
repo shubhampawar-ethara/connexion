@@ -5,10 +5,8 @@ application.
 import abc
 import pathlib
 import typing as t
-
 from starlette.testclient import TestClient
 from starlette.types import ASGIApp, Receive, Scope, Send
-
 from connexion.jsonifier import Jsonifier
 from connexion.lifecycle import ConnexionRequest, ConnexionResponse
 from connexion.middleware import ConnexionMiddleware, MiddlewarePosition, SpecMiddleware
@@ -18,40 +16,16 @@ from connexion.resolver import Resolver
 from connexion.types import MaybeAwaitable
 from connexion.uri_parsing import AbstractURIParser
 
-
 class AbstractApp:
     """
     Abstract class for a Connexion Application. A Connexion Application provides an interface for a
     framework application wrapped by Connexion Middleware. Since its main function is to provide an
     interface, it delegates most of the work to the middleware and framework application.
     """
-
     _middleware_app: SpecMiddleware
-    """
-    The application wrapped by the ConnexionMiddleware, which in its turn wraps the framework
-    application.
-    """
+    '\n    The application wrapped by the ConnexionMiddleware, which in its turn wraps the framework\n    application.\n    '
 
-    def __init__(
-        self,
-        import_name: str,
-        *,
-        lifespan: t.Optional[Lifespan] = None,
-        middlewares: t.Optional[list] = None,
-        specification_dir: t.Union[pathlib.Path, str] = "",
-        arguments: t.Optional[dict] = None,
-        auth_all_paths: t.Optional[bool] = None,
-        jsonifier: t.Optional[Jsonifier] = None,
-        pythonic_params: t.Optional[bool] = None,
-        resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
-        resolver_error: t.Optional[int] = None,
-        strict_validation: t.Optional[bool] = None,
-        swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
-        uri_parser_class: t.Optional[AbstractURIParser] = None,
-        validate_responses: t.Optional[bool] = None,
-        validator_map: t.Optional[dict] = None,
-        security_map: t.Optional[dict] = None,
-    ) -> None:
+    def __init__(self, import_name: str, *, lifespan: t.Optional[Lifespan]=None, middlewares: t.Optional[list]=None, specification_dir: t.Union[pathlib.Path, str]='', arguments: t.Optional[dict]=None, auth_all_paths: t.Optional[bool]=None, jsonifier: t.Optional[Jsonifier]=None, pythonic_params: t.Optional[bool]=None, resolver: t.Optional[t.Union[Resolver, t.Callable]]=None, resolver_error: t.Optional[int]=None, strict_validation: t.Optional[bool]=None, swagger_ui_options: t.Optional[SwaggerUIOptions]=None, uri_parser_class: t.Optional[AbstractURIParser]=None, validate_responses: t.Optional[bool]=None, validator_map: t.Optional[dict]=None, security_map: t.Optional[dict]=None) -> None:
         """
         :param import_name: The name of the package or module that this object belongs to. If you
             are using a single module, __name__ is always the correct value. If you however are
@@ -85,60 +59,18 @@ class AbstractApp:
         :param security_map: A dictionary of security handlers to use. Defaults to
             :obj:`security.SECURITY_HANDLERS`
         """
-        self.middleware = ConnexionMiddleware(
-            self._middleware_app,
-            import_name=import_name,
-            lifespan=lifespan,
-            middlewares=middlewares,
-            specification_dir=specification_dir,
-            arguments=arguments,
-            auth_all_paths=auth_all_paths,
-            jsonifier=jsonifier,
-            swagger_ui_options=swagger_ui_options,
-            pythonic_params=pythonic_params,
-            resolver=resolver,
-            resolver_error=resolver_error,
-            strict_validation=strict_validation,
-            uri_parser_class=uri_parser_class,
-            validate_responses=validate_responses,
-            validator_map=validator_map,
-            security_map=security_map,
-        )
+        self.middleware = ConnexionMiddleware(self._middleware_app, import_name=import_name, lifespan=lifespan, middlewares=middlewares, specification_dir=specification_dir, arguments=arguments, auth_all_paths=auth_all_paths, jsonifier=jsonifier, swagger_ui_options=swagger_ui_options, pythonic_params=pythonic_params, resolver=resolver, resolver_error=resolver_error, strict_validation=strict_validation, uri_parser_class=uri_parser_class, validate_responses=validate_responses, validator_map=validator_map, security_map=security_map)
 
-    def add_middleware(
-        self,
-        middleware_class: t.Type[ASGIApp],
-        position: MiddlewarePosition = MiddlewarePosition.BEFORE_CONTEXT,
-        **options: t.Any,
-    ) -> None:
+    def add_middleware(self, middleware_class: t.Type[ASGIApp], position: MiddlewarePosition=MiddlewarePosition.BEFORE_CONTEXT, **options: t.Any) -> None:
         """Add a middleware to the stack on the specified position.
 
         :param middleware_class: Middleware class to add
         :param position: Position to add the middleware, one of the MiddlewarePosition Enum
         :param options: Options to pass to the middleware_class on initialization
         """
-        self.middleware.add_middleware(middleware_class, position=position, **options)
+        pass
 
-    def add_api(
-        self,
-        specification: t.Union[pathlib.Path, str, dict],
-        *,
-        base_path: t.Optional[str] = None,
-        name: t.Optional[str] = None,
-        arguments: t.Optional[dict] = None,
-        auth_all_paths: t.Optional[bool] = None,
-        jsonifier: t.Optional[Jsonifier] = None,
-        pythonic_params: t.Optional[bool] = None,
-        resolver: t.Optional[t.Union[Resolver, t.Callable]] = None,
-        resolver_error: t.Optional[int] = None,
-        strict_validation: t.Optional[bool] = None,
-        swagger_ui_options: t.Optional[SwaggerUIOptions] = None,
-        uri_parser_class: t.Optional[AbstractURIParser] = None,
-        validate_responses: t.Optional[bool] = None,
-        validator_map: t.Optional[dict] = None,
-        security_map: t.Optional[dict] = None,
-        **kwargs,
-    ) -> t.Any:
+    def add_api(self, specification: t.Union[pathlib.Path, str, dict], *, base_path: t.Optional[str]=None, name: t.Optional[str]=None, arguments: t.Optional[dict]=None, auth_all_paths: t.Optional[bool]=None, jsonifier: t.Optional[Jsonifier]=None, pythonic_params: t.Optional[bool]=None, resolver: t.Optional[t.Union[Resolver, t.Callable]]=None, resolver_error: t.Optional[int]=None, strict_validation: t.Optional[bool]=None, swagger_ui_options: t.Optional[SwaggerUIOptions]=None, uri_parser_class: t.Optional[AbstractURIParser]=None, validate_responses: t.Optional[bool]=None, validator_map: t.Optional[dict]=None, security_map: t.Optional[dict]=None, **kwargs) -> t.Any:
         """
         Register an API represented by a single OpenAPI specification on this application.
         Multiple APIs can be registered on a single application.
@@ -177,32 +109,9 @@ class AbstractApp:
 
         :return: The Api registered on the middleware application wrapping the framework.
         """
-        return self.middleware.add_api(
-            specification,
-            base_path=base_path,
-            name=name,
-            arguments=arguments,
-            auth_all_paths=auth_all_paths,
-            jsonifier=jsonifier,
-            pythonic_params=pythonic_params,
-            resolver=resolver,
-            resolver_error=resolver_error,
-            strict_validation=strict_validation,
-            swagger_ui_options=swagger_ui_options,
-            uri_parser_class=uri_parser_class,
-            validate_responses=validate_responses,
-            validator_map=validator_map,
-            security_map=security_map,
-            **kwargs,
-        )
+        pass
 
-    def add_url_rule(
-        self,
-        rule,
-        endpoint: t.Optional[str] = None,
-        view_func: t.Optional[t.Callable] = None,
-        **options,
-    ):
+    def add_url_rule(self, rule, endpoint: t.Optional[str]=None, view_func: t.Optional[t.Callable]=None, **options):
         """
         Connects a URL rule.  Works exactly like the `route` decorator.
 
@@ -230,6 +139,7 @@ class AbstractApp:
             methods this rule should be limited to (`GET`, `POST` etc.).  By default a rule just
             listens for `GET` (and implicitly `HEAD`).
         """
+        pass
 
     def route(self, rule: str, **options):
         """
@@ -247,21 +157,10 @@ class AbstractApp:
                         list of methods this rule should be limited to (`GET`, `POST` etc.).
                         By default a rule just listens for `GET` (and implicitly `HEAD`).
         """
-
-        def decorator(func: t.Callable) -> t.Callable:
-            self.add_url_rule(rule, view_func=func, **options)
-            return func
-
-        return decorator
+        pass
 
     @abc.abstractmethod
-    def add_error_handler(
-        self,
-        code_or_exception: t.Union[int, t.Type[Exception]],
-        function: t.Callable[
-            [ConnexionRequest, Exception], MaybeAwaitable[ConnexionResponse]
-        ],
-    ) -> None:
+    def add_error_handler(self, code_or_exception: t.Union[int, t.Type[Exception]], function: t.Callable[[ConnexionRequest, Exception], MaybeAwaitable[ConnexionResponse]]) -> None:
         """
         Register a callable to handle application errors.
 
@@ -269,20 +168,21 @@ class AbstractApp:
             handle.
         :param function: Callable that will handle exception, may be async.
         """
+        pass
 
     def test_client(self, **kwargs):
         """Creates a test client for this application. The keywords arguments passed in are
         passed to the ``StarletteClient``."""
-        return TestClient(self, **kwargs)
+        pass
 
-    def run(self, import_string: t.Optional[str] = None, **kwargs):
+    def run(self, import_string: t.Optional[str]=None, **kwargs):
         """Run the application using uvicorn.
 
         :param import_string: application as import string (eg. "main:app"). This is needed to run
                               using reload.
         :param kwargs: kwargs to pass to `uvicorn.run`.
         """
-        self.middleware.run(import_string, **kwargs)
+        pass
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         return await self.middleware(scope, receive, send)
